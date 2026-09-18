@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { getKnowledgeGraph, getDatasetStats } from '@/lib/api';
-import { GraphResponse, DatasetStatsResponse, GraphFact } from '@/types';
+import { GraphResponse, DatasetStatsResponse } from '@/types';
 import { Database, Network, Search, AlertCircle, RefreshCw } from 'lucide-react';
 
 interface KnowledgeGraphViewerProps {

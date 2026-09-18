@@ -40,7 +40,7 @@ export default function Header({
         <div
           className="status-pill"
           onClick={onOpenConfig}
-          title="Click to view or configure Colab API connection"
+          title={isConnected && backendInfo?.model_name ? `Connected to ${backendInfo.model_name} (${backendInfo.runtime || 'GPU'})` : 'Click to view or configure Colab API connection'}
         >
           <div className={`status-dot ${isConnected ? 'online' : 'offline'}`} />
           <div className="status-text">

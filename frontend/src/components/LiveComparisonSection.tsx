@@ -3,15 +3,11 @@
 import React, { useState } from 'react';
 import { AnalyzeResponse } from '@/types';
 import { 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  RotateCw, 
-  Ban, 
   Code, 
   ChevronDown, 
   ChevronUp 
 } from 'lucide-react';
+import { ValidationBadge, GuardrailBadge, SteeringBadge } from '@/components/StatusBadges';
 
 interface LiveComparisonSectionProps {
   data: AnalyzeResponse;
@@ -21,96 +17,34 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const { query, baseline, fivein1, comparison } = data;
 
-  // Direct Field Mappings per user specification:
-  // baseline.answer → WITHOUT 5in1 answer
   const without5in1Answer = baseline?.answer || '';
-  
-  // fivein1.answer → WITH 5in1 final answer
   const with5in1FinalAnswer = fivein1?.answer || fivein1?.final_answer || '';
-  
-  // fivein1.intent → intent
   const intent = fivein1?.intent || '';
-  
-  // fivein1.tools_selected → tools
   const tools = fivein1?.tools_selected || [];
-  
-  // fivein1.rag_context → Graph-RAG information
   const ragContext = fivein1?.rag_context || '';
-  
-  // fivein1.tool_results → ToolGate result
   const toolResults = fivein1?.tool_results || '';
-  
-  // fivein1.validation.verdict → validation status
   const validationStatus = fivein1?.validation?.verdict || '';
-  
-  // fivein1.validation.confidence → validation confidence
   const validationConfidence = fivein1?.validation?.confidence !== undefined ? fivein1.validation.confidence : null;
-  
-  // fivein1.validation.issues → validation issues
   const validationIssues = fivein1?.validation?.issues || [];
-  
-  // fivein1.guardrail.passed → guardrail status
   const guardrailStatus = Boolean(fivein1?.guardrail?.passed);
-  
-  // fivein1.guardrail.violations → guardrail violations
   const guardrailViolations = fivein1?.guardrail?.violations || [];
-  
-  // fivein1.steering_action → steering
   const steering = fivein1?.steering_action || '';
-  
-  // fivein1.retries → retries
   const retries = fivein1?.retries !== undefined ? fivein1.retries : 0;
 
-  // comparison.baseline_latency_ms → baseline latency
   const baselineLatency = comparison?.baseline_latency_ms !== undefined 
     ? comparison.baseline_latency_ms 
     : baseline?.latency_ms;
 
-  // comparison.fivein1_latency_ms → 5in1 latency
   const fivein1Latency = comparison?.fivein1_latency_ms !== undefined 
     ? comparison.fivein1_latency_ms 
     : fivein1?.latency_ms;
 
-  // comparison.baseline_risk → baseline risk
   const baselineRisk = comparison?.baseline_risk !== undefined ? comparison.baseline_risk : null;
-
-  // comparison.fivein1_risk → 5in1 risk
   const fivein1Risk = comparison?.fivein1_risk !== undefined ? comparison.fivein1_risk : null;
-
-  // comparison.risk_reduction_pct → risk reduction
   const riskReduction = comparison?.risk_reduction_pct !== undefined ? comparison.risk_reduction_pct : null;
 
-  // Baseline violations
   const baselineViolations = baseline?.violations || [];
   const baselineViolationCount = baseline?.violation_count !== undefined ? baseline.violation_count : baselineViolations.length;
-
-  const renderValidationBadge = (verdict: string) => {
-    const v = (verdict || '').toUpperCase();
-    if (v === 'VALID') {
-      return <span className="step-badge pass"><CheckCircle2 size={12} /> VALID</span>;
-    }
-    if (v === 'INVALID') {
-      return <span className="step-badge fail"><XCircle size={12} /> INVALID</span>;
-    }
-    return <span className="step-badge retry"><AlertTriangle size={12} /> UNCERTAIN</span>;
-  };
-
-  const renderGuardrailBadge = (passed: boolean) => {
-    return passed 
-      ? <span className="step-badge pass"><CheckCircle2 size={12} /> PASS</span>
-      : <span className="step-badge fail"><XCircle size={12} /> FAIL</span>;
-  };
-
-  const renderSteeringBadge = (action: string) => {
-    const a = (action || '').toUpperCase();
-    if (a === 'PASS') {
-      return <span className="step-badge pass"><CheckCircle2 size={12} /> PASS</span>;
-    }
-    if (a === 'RETRY') {
-      return <span className="step-badge retry"><RotateCw size={12} /> RETRY</span>;
-    }
-    return <span className="step-badge abstain"><Ban size={12} /> ABSTAIN</span>;
-  };
 
   return (
     <div className="fade-in" style={{ marginBottom: 28 }}>
@@ -206,7 +140,7 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
                 Unassisted Qwen3 Parametric Baseline
               </div>
             </div>
-            {renderGuardrailBadge(baseline?.guardrail_passed !== undefined ? baseline.guardrail_passed : (baselineViolationCount === 0))}
+            <GuardrailBadge passed={baseline?.guardrail_passed !== undefined ? baseline.guardrail_passed : (baselineViolationCount === 0)} />
           </div>
 
           {/* WITHOUT 5in1 answer */}
@@ -254,8 +188,8 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
               </div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
-              {renderValidationBadge(validationStatus)}
-              {renderGuardrailBadge(guardrailStatus)}
+              <ValidationBadge verdict={validationStatus} />
+              <GuardrailBadge passed={guardrailStatus} />
             </div>
           </div>
 
@@ -290,7 +224,7 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
             <div className="comp-detail-row">
               <span style={{ color: 'var(--text-muted)' }}>Validation Status:</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {renderValidationBadge(validationStatus)}
+                <ValidationBadge verdict={validationStatus} />
                 {validationConfidence !== null && (
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                     (confidence: {validationConfidence.toFixed(3)})
@@ -311,7 +245,7 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
             <div className="comp-detail-row">
               <span style={{ color: 'var(--text-muted)' }}>Guardrail Status:</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {renderGuardrailBadge(guardrailStatus)}
+                <GuardrailBadge passed={guardrailStatus} />
                 {guardrailViolations.length > 0 && (
                   <span style={{ color: 'var(--fail-red)', fontSize: '0.78rem' }}>
                     ({guardrailViolations.join(', ')})
@@ -324,7 +258,7 @@ export default function LiveComparisonSection({ data }: LiveComparisonSectionPro
             <div className="comp-detail-row">
               <span style={{ color: 'var(--text-muted)' }}>Steering:</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {renderSteeringBadge(steering)}
+                <SteeringBadge action={steering} />
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                   ({retries} retries)
                 </span>

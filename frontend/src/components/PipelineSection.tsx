@@ -12,13 +12,9 @@ import {
   Scale, 
   ShieldCheck, 
   Navigation, 
-  CheckCircle,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  RotateCw,
-  Ban
+  CheckCircle
 } from 'lucide-react';
+import { ValidationBadge, GuardrailBadge, SteeringBadge } from '@/components/StatusBadges';
 
 interface PipelineSectionProps {
   data: AnalyzeResponse;
@@ -26,34 +22,6 @@ interface PipelineSectionProps {
 
 export default function PipelineSection({ data }: PipelineSectionProps) {
   const { query, fivein1 } = data;
-
-  const renderValidationBadge = (verdict: string) => {
-    const v = (verdict || '').toUpperCase();
-    if (v === 'VALID') {
-      return <span className="step-badge pass"><CheckCircle2 size={12} /> VALID</span>;
-    }
-    if (v === 'INVALID') {
-      return <span className="step-badge fail"><XCircle size={12} /> INVALID</span>;
-    }
-    return <span className="step-badge retry"><AlertTriangle size={12} /> UNCERTAIN</span>;
-  };
-
-  const renderGuardrailBadge = (passed: boolean) => {
-    return passed 
-      ? <span className="step-badge pass"><CheckCircle2 size={12} /> PASS</span>
-      : <span className="step-badge fail"><XCircle size={12} /> FAIL</span>;
-  };
-
-  const renderSteeringBadge = (action: string) => {
-    const a = (action || '').toUpperCase();
-    if (a === 'PASS') {
-      return <span className="step-badge pass"><CheckCircle2 size={12} /> PASS</span>;
-    }
-    if (a === 'RETRY') {
-      return <span className="step-badge retry"><RotateCw size={12} /> RETRY</span>;
-    }
-    return <span className="step-badge abstain"><Ban size={12} /> ABSTAIN</span>;
-  };
 
   const finalAnswer = fivein1?.answer || fivein1?.final_answer || '';
   const intent = fivein1?.intent || '';
@@ -206,7 +174,7 @@ export default function PipelineSection({ data }: PipelineSectionProps) {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {renderValidationBadge(validationVerdict)}
+              <ValidationBadge verdict={validationVerdict} />
               {validationConfidence !== null && (
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                   (confidence: {validationConfidence.toFixed(3)})
@@ -235,7 +203,7 @@ export default function PipelineSection({ data }: PipelineSectionProps) {
                 <span>NEUROSYMBOLIC GUARDRAILS</span>
               </div>
             </div>
-            {renderGuardrailBadge(guardrailPassed)}
+            <GuardrailBadge passed={guardrailPassed} />
           </div>
           <div className="step-content">
             Guardrail Status: <strong>{guardrailPassed ? 'PASS' : 'FAIL'}</strong>
@@ -262,7 +230,7 @@ export default function PipelineSection({ data }: PipelineSectionProps) {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {renderSteeringBadge(steeringAction)}
+              <SteeringBadge action={steeringAction} />
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 ({retries} retries)
               </span>

@@ -9,8 +9,36 @@ import {
   DatasetStatsResponse
 } from '@/types';
 
+// Sanitize base URL by stripping whitespace and trailing slashes
+export function sanitizeUrl(url?: string): string {
+  if (!url) return '';
+  return url.trim().replace(/\/+$/, '');
+}
+
+/**
+ * Production and development error logging telemetry helper
+ */
+export function reportError(context: string, error: any): void {
+  const message = error?.message || String(error);
+  if (IS_DEV) {
+    console.error(`❌ [5in1 Diagnostic] ${context}:`, message, error);
+  } else {
+    // In production, preserve critical error diagnostics for observability
+    console.error(`[5in1 Error] ${context}: ${message}`);
+  }
+
+  // Extensible integration hook (e.g. Sentry / custom logging webhook)
+  if (typeof window !== 'undefined' && (window as any).__5IN1_ERROR_HANDLER__) {
+    try {
+      (window as any).__5IN1_ERROR_HANDLER__({ context, message, error, timestamp: Date.now() });
+    } catch {
+      // Ignore telemetry transport failures
+    }
+  }
+}
+
 // The frontend communicates with the external Google Colab FastAPI server
-const ENV_API_URL = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+const ENV_API_URL = sanitizeUrl(process.env.NEXT_PUBLIC_API_URL);
 const STORAGE_KEY = '5in1_colab_api_url';
 const IS_DEV = process.env.NODE_ENV !== 'production';
 
@@ -33,7 +61,7 @@ export function getBackendUrl(): string {
     if (typeof window !== 'undefined') {
       const manualOverride = localStorage.getItem('5in1_manual_override');
       if (manualOverride && manualOverride.trim().length > 0) {
-        return manualOverride.trim().replace(/\/+$/, '');
+        return sanitizeUrl(manualOverride);
       }
     }
     return ENV_API_URL;
@@ -43,7 +71,7 @@ export function getBackendUrl(): string {
   if (typeof window !== 'undefined') {
     const userEntered = localStorage.getItem(STORAGE_KEY);
     if (userEntered && userEntered.trim().length > 0) {
-      return userEntered.trim().replace(/\/+$/, '');
+      return sanitizeUrl(userEntered);
     }
   }
 
@@ -52,7 +80,7 @@ export function getBackendUrl(): string {
 
 export function setBackendUrl(url: string, asManualOverride: boolean = false): void {
   if (typeof window === 'undefined') return;
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = sanitizeUrl(url);
   if (asManualOverride) {
     localStorage.setItem('5in1_manual_override', cleanUrl);
   } else {
@@ -68,7 +96,7 @@ export function clearBackendUrlOverride(): void {
 
 // 1. GET ${NEXT_PUBLIC_API_URL}/health
 export async function checkHealth(customUrl?: string): Promise<HealthResponse | null> {
-  const baseUrl = (customUrl || getBackendUrl()).replace(/\/+$/, '');
+  const baseUrl = sanitizeUrl(customUrl || getBackendUrl());
   if (!baseUrl) return null;
 
   const controller = new AbortController();
@@ -88,11 +116,9 @@ export async function checkHealth(customUrl?: string): Promise<HealthResponse | 
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as HealthResponse;
-  } catch (err) {
+  } catch (err: any) {
     clearTimeout(timeoutId);
-    if (IS_DEV) {
-      console.warn(`[Diagnostic] Health Check Failed on: ${baseUrl}/health`);
-    }
+    reportError(`Health Check Failed on: ${baseUrl}/health`, err);
     return null;
   }
 }
@@ -151,6 +177,14 @@ export async function sendQuery(query: string): Promise<AnalyzeResponse> {
   }
 }
 
+function normalizePercentage(pct?: number, raw?: number): number | undefined {
+  if (pct !== undefined && pct !== null) return pct;
+  if (raw !== undefined && raw !== null) {
+    return raw <= 1.0 && raw > 0 ? raw * 100 : raw;
+  }
+  return undefined;
+}
+
 // 3. GET ${NEXT_PUBLIC_API_URL}/evaluation-summary
 export async function getEvaluationSummary(): Promise<{ summary: EvaluationSummary; dataset?: string; evaluation_items_count?: number } | null> {
   const baseUrl = getBackendUrl();
@@ -161,12 +195,12 @@ export async function getEvaluationSummary(): Promise<{ summary: EvaluationSumma
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) {
-      if (IS_DEV) console.error(`[API Error] GET /evaluation-summary returned HTTP ${res.status}`);
+      reportError(`GET /evaluation-summary HTTP error ${res.status}`, new Error(`HTTP ${res.status}`));
       return null;
     }
     return await res.json();
   } catch (err: any) {
-    if (IS_DEV) console.error('[API Error] Failed to fetch /evaluation-summary:', err?.message || err);
+    reportError('Failed to fetch /evaluation-summary', err);
     return null;
   }
 }
@@ -181,20 +215,20 @@ export async function getCategoryResults(): Promise<{ categories: CategorySummar
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) {
-      if (IS_DEV) console.error(`[API Error] GET /category-results returned HTTP ${res.status}`);
+      reportError(`GET /category-results HTTP error ${res.status}`, new Error(`HTTP ${res.status}`));
       return null;
     }
     const data = await res.json();
     if (data?.categories && Array.isArray(data.categories)) {
       data.categories = data.categories.map((c: any) => ({
         ...c,
-        baseline_success_pct: c.baseline_success_pct ?? (c.baseline_success != null ? (c.baseline_success <= 1.0 ? c.baseline_success * 100 : c.baseline_success) : undefined),
-        with5in1_success_pct: c.with5in1_success_pct ?? (c.with5in1_success != null ? (c.with5in1_success <= 1.0 ? c.with5in1_success * 100 : c.with5in1_success) : undefined),
+        baseline_success_pct: normalizePercentage(c.baseline_success_pct, c.baseline_success),
+        with5in1_success_pct: normalizePercentage(c.with5in1_success_pct, c.with5in1_success),
       }));
     }
     return data;
   } catch (err: any) {
-    if (IS_DEV) console.error('[API Error] Failed to fetch /category-results:', err?.message || err);
+    reportError('Failed to fetch /category-results', err);
     return null;
   }
 }
@@ -209,7 +243,7 @@ export async function getAblationResults(): Promise<{ configurations: AblationCo
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) {
-      if (IS_DEV) console.error(`[API Error] GET /ablation-results returned HTTP ${res.status}`);
+      reportError(`GET /ablation-results HTTP error ${res.status}`, new Error(`HTTP ${res.status}`));
       return null;
     }
     const data = await res.json();
@@ -223,8 +257,7 @@ export async function getAblationResults(): Promise<{ configurations: AblationCo
         'w/o Steering': 'Suppresses feedback retry loops and abstention fallback; returns raw unsteered generation',
       };
       data.configurations = data.configurations.map((cfg: any) => {
-        const rawScore = cfg.mean_expected_behavior_pct ?? cfg.mean_expected_behavior ?? 0;
-        const pct = rawScore <= 1.0 && rawScore > 0 ? rawScore * 100 : rawScore;
+        const pct = normalizePercentage(cfg.mean_expected_behavior_pct, cfg.mean_expected_behavior) ?? 0;
         return {
           ...cfg,
           mean_expected_behavior_pct: Math.round(pct * 10) / 10,
@@ -234,7 +267,7 @@ export async function getAblationResults(): Promise<{ configurations: AblationCo
     }
     return data;
   } catch (err: any) {
-    if (IS_DEV) console.error('[API Error] Failed to fetch /ablation-results:', err?.message || err);
+    reportError('Failed to fetch /ablation-results', err);
     return null;
   }
 }
@@ -249,12 +282,12 @@ export async function getDatasetStats(): Promise<DatasetStatsResponse | null> {
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) {
-      if (IS_DEV) console.error(`[API Error] GET /dataset/stats returned HTTP ${res.status}`);
+      reportError(`GET /dataset/stats HTTP error ${res.status}`, new Error(`HTTP ${res.status}`));
       return null;
     }
     return await res.json();
   } catch (err: any) {
-    if (IS_DEV) console.error('[API Error] Failed to fetch /dataset/stats:', err?.message || err);
+    reportError('Failed to fetch /dataset/stats', err);
     return null;
   }
 }
@@ -269,7 +302,7 @@ export async function getKnowledgeGraph(): Promise<GraphResponse | null> {
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) {
-      if (IS_DEV) console.error(`[API Error] GET /graph returned HTTP ${res.status}`);
+      reportError(`GET /graph HTTP error ${res.status}`, new Error(`HTTP ${res.status}`));
       return null;
     }
     const data = await res.json();
@@ -281,7 +314,7 @@ export async function getKnowledgeGraph(): Promise<GraphResponse | null> {
       facts: rawFacts,
     };
   } catch (err: any) {
-    if (IS_DEV) console.error('[API Error] Failed to fetch /graph:', err?.message || err);
+    reportError('Failed to fetch /graph', err);
     return null;
   }
 }

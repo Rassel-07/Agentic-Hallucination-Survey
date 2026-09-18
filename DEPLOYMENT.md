@@ -184,7 +184,7 @@ If the Colab runtime disconnects, times out, or is restarting:
 
 | Path | Purpose |
 |---|---|
-| [`frontend/`](file:///Users/razel/Downloads/Project/frontend) | Next.js + TypeScript web application for Vercel deployment |
-| [`frontend/.env.example`](file:///Users/razel/Downloads/Project/frontend/.env.example) | Example environment variable template (`NEXT_PUBLIC_API_URL`) |
-| [`DEPLOYMENT.md`](file:///Users/razel/Downloads/Project/DEPLOYMENT.md) | This deployment and operations guide |
-| [`README.md`](file:///Users/razel/Downloads/Project/README.md) | Architecture overview and benchmark documentation |
+| [`frontend/`](frontend) | Next.js + TypeScript web application for Vercel deployment |
+| [`frontend/.env.example`](frontend/.env.example) | Example environment variable template (`NEXT_PUBLIC_API_URL`) |
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | This deployment and operations guide |
+| [`README.md`](README.md) | Architecture overview and benchmark documentation |
