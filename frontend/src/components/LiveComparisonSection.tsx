@@ -2,349 +2,206 @@
 
 import React, { useState } from 'react';
 import { AnalyzeResponse } from '@/types';
-import { 
-  Code, 
-  ChevronDown, 
-  ChevronUp 
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
 import { ValidationBadge, GuardrailBadge, SteeringBadge } from '@/components/StatusBadges';
 
 interface LiveComparisonSectionProps {
   data: AnalyzeResponse;
+  modeLabel: 'Live Colab' | 'Sandbox';
 }
 
-export default function LiveComparisonSection({ data }: LiveComparisonSectionProps) {
-  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
+export default function LiveComparisonSection({ data, modeLabel }: LiveComparisonSectionProps) {
+  const [showRaw, setShowRaw] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const { query, baseline, fivein1, comparison } = data;
 
-  const without5in1Answer = baseline?.answer || '';
-  const with5in1FinalAnswer = fivein1?.answer || fivein1?.final_answer || '';
-  const intent = fivein1?.intent || '';
+  const baselineAnswer = baseline?.answer || '';
+  const fivein1Answer = fivein1?.answer || fivein1?.final_answer || '';
+  const intent = fivein1?.intent || 'unknown';
   const tools = fivein1?.tools_selected || [];
-  const ragContext = fivein1?.rag_context || '';
-  const toolResults = fivein1?.tool_results || '';
-  const validationStatus = fivein1?.validation?.verdict || '';
-  const validationConfidence = fivein1?.validation?.confidence !== undefined ? fivein1.validation.confidence : null;
+  const validationStatus = fivein1?.validation?.verdict || 'UNCERTAIN';
   const validationIssues = fivein1?.validation?.issues || [];
   const guardrailStatus = Boolean(fivein1?.guardrail?.passed);
-  const guardrailViolations = fivein1?.guardrail?.violations || [];
-  const steering = fivein1?.steering_action || '';
-  const retries = fivein1?.retries !== undefined ? fivein1.retries : 0;
+  const steering = fivein1?.steering_action || 'ABSTAIN';
 
-  const baselineLatency = comparison?.baseline_latency_ms !== undefined 
-    ? comparison.baseline_latency_ms 
-    : baseline?.latency_ms;
-
-  const fivein1Latency = comparison?.fivein1_latency_ms !== undefined 
-    ? comparison.fivein1_latency_ms 
-    : fivein1?.latency_ms;
-
-  const baselineRisk = comparison?.baseline_risk !== undefined ? comparison.baseline_risk : null;
-  const fivein1Risk = comparison?.fivein1_risk !== undefined ? comparison.fivein1_risk : null;
-  const riskReduction = comparison?.risk_reduction_pct !== undefined ? comparison.risk_reduction_pct : null;
+  const baselineLatency = comparison?.baseline_latency_ms ?? baseline?.latency_ms;
+  const fivein1Latency = comparison?.fivein1_latency_ms ?? fivein1?.latency_ms;
+  const baselineRisk = comparison?.baseline_risk ?? null;
+  const fivein1Risk = comparison?.fivein1_risk ?? null;
+  const riskReduction = comparison?.risk_reduction_pct ?? null;
 
   const baselineViolations = baseline?.violations || [];
-  const baselineViolationCount = baseline?.violation_count !== undefined ? baseline.violation_count : baselineViolations.length;
+  const baselineViolationCount = baseline?.violation_count ?? baselineViolations.length;
+  const baselinePassed = baseline?.guardrail_passed !== undefined ? baseline.guardrail_passed : baselineViolationCount === 0;
+
+  const handleCopyReport = async () => {
+    const report = [
+      `# 5in1 Audit (${modeLabel})`,
+      `Query: ${query}`,
+      `Intent: ${intent} | Steering: ${steering} | Judge: ${validationStatus}`,
+      baselineRisk !== null && fivein1Risk !== null
+        ? `HRS: ${baselineRisk.toFixed(4)} -> ${fivein1Risk.toFixed(4)} (-${riskReduction?.toFixed(1) ?? '0'}%)`
+        : '',
+      `\nBaseline:\n${baselineAnswer}`,
+      `\n5in1 Grounded:\n${fivein1Answer}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   return (
-    <div className="fade-in" style={{ marginBottom: 28 }}>
-      {/* 1. DIRECT COMPARISON SECTION */}
-      <div className="glass-panel" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-card)', marginBottom: 20 }}>
-        <div className="panel-header" style={{ marginBottom: 14 }}>
-          <h3 className="panel-title" style={{ fontSize: '1.2rem', color: 'var(--text-primary)' }}>
-            Comparative Audit Summary
-          </h3>
-          <span className="badge-tag">Query: {query}</span>
+    <section aria-label="Audit comparison" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 4 Compact Stat Cards (numbers, label, comparison only) */}
+      <div className="stat-row">
+        <div className="stat-card">
+          <div className="stat-label">Baseline risk (HRS)</div>
+          <div className="stat-figure tabular">
+            {baselineRisk !== null ? baselineRisk.toFixed(3) : '—'}
+          </div>
+          <div className="stat-delta">Unassisted Qwen3-8B</div>
         </div>
 
-        {/* Metrics Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: 12,
-          marginBottom: 16
-        }}>
-          {/* Baseline Latency */}
-          <div className="comp-meta-item">
-            <span className="comp-meta-label">Baseline Latency</span>
-            <span className="comp-meta-val" style={{ color: 'var(--text-secondary)' }}>
-              {baselineLatency !== undefined ? `${baselineLatency} ms` : 'N/A'}
-            </span>
+        <div className="stat-card">
+          <div className="stat-label">5in1 risk (HRS)</div>
+          <div className="stat-figure tabular" style={{ color: 'var(--accent)' }}>
+            {fivein1Risk !== null ? fivein1Risk.toFixed(3) : '—'}
           </div>
-
-          {/* 5in1 Latency */}
-          <div className="comp-meta-item">
-            <span className="comp-meta-label">5in1 Pipeline Latency</span>
-            <span className="comp-meta-val" style={{ color: 'var(--accent-primary)' }}>
-              {fivein1Latency !== undefined ? `${fivein1Latency} ms` : 'N/A'}
-            </span>
-          </div>
-
-          {/* Baseline Risk */}
-          <div className="comp-meta-item">
-            <span className="comp-meta-label">Baseline Risk (HRS)</span>
-            <span className="comp-meta-val" style={{ color: baselineRisk !== null ? 'var(--fail-red)' : 'var(--text-muted)' }}>
-              {baselineRisk !== null ? baselineRisk.toFixed(4) : 'N/A'}
-            </span>
-          </div>
-
-          {/* 5in1 Risk */}
-          <div className="comp-meta-item">
-            <span className="comp-meta-label">5in1 Risk (HRS)</span>
-            <span className="comp-meta-val" style={{ color: fivein1Risk !== null ? 'var(--pass-green)' : 'var(--text-muted)' }}>
-              {fivein1Risk !== null ? fivein1Risk.toFixed(4) : 'N/A'}
-            </span>
-          </div>
-
-          {/* Risk Reduction */}
-          <div className="comp-meta-item">
-            <span className="comp-meta-label">Risk Reduction</span>
-            <span className="comp-meta-val" style={{ color: riskReduction !== null ? 'var(--pass-green)' : 'var(--text-muted)' }}>
-              {riskReduction !== null ? `-${riskReduction.toFixed(1)}%` : 'N/A'}
-            </span>
+          <div className="stat-delta tabular">
+            {riskReduction !== null ? `-${riskReduction.toFixed(1)}% vs baseline` : 'Grounded pipeline'}
           </div>
         </div>
 
-        {/* Direct Answer Comparison */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
-          <div style={{ background: '#FAF8F6', padding: '14px 18px', borderRadius: 'var(--radius-sm)', border: '1px solid #F1ECE6' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--fail-red)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
-              Unassisted Baseline Generation
-            </div>
-            <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              {without5in1Answer}
-            </div>
+        <div className="stat-card">
+          <div className="stat-label">Baseline latency</div>
+          <div className="stat-figure tabular">
+            {baselineLatency !== undefined ? `${baselineLatency} ms` : '—'}
           </div>
+          <div className="stat-delta">Single forward pass</div>
+        </div>
 
-          <div style={{ background: '#FFFFFF', padding: '14px 18px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-card)', borderLeft: '3px solid var(--pass-green)' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--pass-green)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
-              5in1 Grounded Final Answer
-            </div>
-            <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', lineHeight: 1.6, fontWeight: 500 }}>
-              {with5in1FinalAnswer}
-            </div>
+        <div className="stat-card">
+          <div className="stat-label">5in1 latency</div>
+          <div className="stat-figure tabular">
+            {fivein1Latency !== undefined ? `${fivein1Latency} ms` : '—'}
+          </div>
+          <div className="stat-delta tabular">
+            {baselineLatency !== undefined && fivein1Latency !== undefined
+              ? `+${fivein1Latency - baselineLatency} ms vs baseline`
+              : '5-layer verification'}
           </div>
         </div>
       </div>
 
-      {/* 2. SIDE-BY-SIDE RESULT CARDS */}
-      <div className="comparison-container">
-        {/* WITHOUT 5in1 RESULT CARD */}
-        <div className="comp-column baseline">
-          <div className="comp-header">
+      {/* Side-by-Side Diff Ledger */}
+      <div className="diff-grid">
+        <article className="diff-pane">
+          <div className="section-head" style={{ marginBottom: 0 }}>
             <div>
-              <div className="comp-title" style={{ color: 'var(--fail-red)' }}>
-                WITHOUT 5in1
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Unassisted Qwen3 Parametric Baseline
-              </div>
+              <div className="section-title">Unassisted baseline</div>
+              <div className="meta-text">Qwen3-8B parametric memory</div>
             </div>
-            <GuardrailBadge passed={baseline?.guardrail_passed !== undefined ? baseline.guardrail_passed : (baselineViolationCount === 0)} />
+            <GuardrailBadge
+              passed={baselinePassed}
+              label={baselinePassed ? 'No violations' : `${baselineViolationCount} violation${baselineViolationCount === 1 ? '' : 's'}`}
+            />
           </div>
 
-          {/* WITHOUT 5in1 answer */}
-          <div className="comp-response-box" style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: '0.74rem', color: 'var(--fail-red)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.06em', marginBottom: 8 }}>
-              Baseline Answer:
-            </div>
-            <div style={{ color: 'var(--text-primary)', fontSize: '0.94rem', lineHeight: 1.65 }}>
-              {without5in1Answer}
-            </div>
-          </div>
+          <div className="diff-body">{baselineAnswer}</div>
 
-          <div className="comp-details-list">
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Latency:</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {baselineLatency !== undefined ? `${baselineLatency} ms` : 'N/A'}
-              </span>
+          {baselineViolations.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {baselineViolations.map((v, i) => (
+                <span key={i} className="keycap-muted" style={{ color: 'var(--negative)' }}>
+                  {v}
+                </span>
+              ))}
             </div>
+          )}
+        </article>
 
-            <div className="comp-detail-row" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 6 }}>
-              <span style={{ color: 'var(--text-muted)' }}>Guardrail Violations:</span>
-              {baselineViolations.length > 0 ? (
-                <ul style={{ paddingLeft: 18, color: 'var(--fail-red)', fontSize: '0.82rem' }}>
-                  {baselineViolations.map((v, i) => (
-                    <li key={i}>{v}</li>
-                  ))}
-                </ul>
-              ) : (
-                <span style={{ color: 'var(--pass-green)', fontSize: '0.82rem', fontWeight: 600 }}>None</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* WITH 5in1 RESULT CARD */}
-        <div className="comp-column fivein1">
-          <div className="comp-header">
+        <article className="diff-pane">
+          <div className="section-head" style={{ marginBottom: 0 }}>
             <div>
-              <div className="comp-title" style={{ color: 'var(--pass-green)' }}>
-                WITH 5in1
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Grounded 5in1 Neurosymbolic Pipeline
+              <div className="section-title">5in1 grounded output</div>
+              <div className="meta-text">
+                {modeLabel} · Intent: {intent}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <SteeringBadge action={steering} />
+          </div>
+
+          <div className="diff-body" style={{ background: 'var(--bg-surface)' }}>
+            {fivein1Answer}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
               <ValidationBadge verdict={validationStatus} />
               <GuardrailBadge passed={guardrailStatus} />
-            </div>
-          </div>
-
-          {/* WITH 5in1 final answer */}
-          <div className="comp-response-box" style={{ borderLeft: '4px solid var(--pass-green)', background: '#FFFFFF', marginBottom: 14 }}>
-            <div style={{ fontSize: '0.74rem', color: 'var(--pass-green)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.06em', marginBottom: 8 }}>
-              5in1 Grounded Final Answer:
-            </div>
-            <div style={{ color: 'var(--text-primary)', fontSize: '0.96rem', lineHeight: 1.65, fontWeight: 500 }}>
-              {with5in1FinalAnswer}
-            </div>
-          </div>
-
-          <div className="comp-details-list">
-            {/* intent */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Intent:</span>
-              <span className={`chip-cat ${intent}`} style={{ fontSize: '0.72rem' }}>
-                {intent}
-              </span>
-            </div>
-
-            {/* tools */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Tools:</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: tools.length ? 'var(--accent-primary)' : 'var(--text-muted)' }}>
-                {tools.length ? tools.join(', ') : 'None'}
-              </span>
-            </div>
-
-            {/* validation status & confidence */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Validation Status:</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ValidationBadge verdict={validationStatus} />
-                {validationConfidence !== null && (
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    (confidence: {validationConfidence.toFixed(3)})
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* validation issues */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Validation Issues:</span>
-              <span style={{ fontSize: '0.8rem', color: validationIssues.length ? 'var(--fail-red)' : 'var(--pass-green)', fontWeight: 600 }}>
-                {validationIssues.length ? validationIssues.join(', ') : 'None'}
-              </span>
-            </div>
-
-            {/* guardrail status & violations */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Guardrail Status:</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <GuardrailBadge passed={guardrailStatus} />
-                {guardrailViolations.length > 0 && (
-                  <span style={{ color: 'var(--fail-red)', fontSize: '0.78rem' }}>
-                    ({guardrailViolations.join(', ')})
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* steering & retries */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Steering:</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <SteeringBadge action={steering} />
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                  ({retries} retries)
+              {tools.length > 0 && (
+                <span className="status-tag">
+                  Tools: <span className="mono">{tools.join(', ')}</span>
                 </span>
-              </div>
+              )}
             </div>
 
-            {/* latency */}
-            <div className="comp-detail-row">
-              <span style={{ color: 'var(--text-muted)' }}>Latency:</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--accent-primary)' }}>
-                {fivein1Latency !== undefined ? `${fivein1Latency} ms` : 'N/A'}
-              </span>
-            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+              onClick={handleCopyReport}
+            >
+              {copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
+              <span>{copied ? 'Copied' : 'Copy report'}</span>
+            </button>
           </div>
-        </div>
+
+          {validationIssues.length > 0 && (
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', borderTop: '1px solid var(--border-hairline)', paddingTop: 10 }}>
+              Judge notes: {validationIssues.join(' · ')}
+            </div>
+          )}
+        </article>
       </div>
 
-      {/* 3. EXPANDABLE TECHNICAL DETAILS (Graph-RAG & ToolGate Results) */}
-      <div className="glass-panel" style={{ padding: '16px 20px', marginBottom: 0 }}>
-        <button 
-          onClick={() => setShowTechnicalDetails(!showTechnicalDetails)}
+      {/* Collapsible Raw Payload */}
+      <div className="surface-card" style={{ padding: '12px 16px' }}>
+        <button
+          type="button"
+          onClick={() => setShowRaw(!showRaw)}
           style={{
             width: '100%',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
             background: 'transparent',
             border: 'none',
-            color: 'var(--cyan-bright)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
             cursor: 'pointer',
-            fontFamily: 'var(--font-display)',
-            fontSize: '0.95rem',
-            fontWeight: 700
+            color: 'var(--text-secondary)',
+            fontFamily: 'inherit',
+            fontSize: 13,
+            fontWeight: 500,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Code size={18} />
-            <span>Graph-RAG Information & ToolGate Results</span>
-          </div>
-          {showTechnicalDetails ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          <span>Raw response payload</span>
+          {showRaw ? <ChevronUp size={16} strokeWidth={1.5} /> : <ChevronDown size={16} strokeWidth={1.5} />}
         </button>
 
-        {showTechnicalDetails && (
-          <div className="fade-in" style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {/* Graph-RAG information */}
-            <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                Graph-RAG Information (rag_context)
-              </div>
-              <pre className="step-content">
-                {ragContext || 'None'}
-              </pre>
-            </div>
-
-            {/* ToolGate result */}
-            <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                ToolGate Result (tool_results)
-              </div>
-              <pre className="step-content">
-                {toolResults || 'None'}
-              </pre>
-            </div>
-
-            {/* Raw Response */}
-            <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                Raw Qwen3 Generation (raw_response)
-              </div>
-              <pre className="step-content">
-                {fivein1?.raw_response || 'None'}
-              </pre>
-            </div>
-
-            {/* Full JSON Payload */}
-            <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                Full Returned JSON
-              </div>
-              <pre className="step-content" style={{ maxHeight: '220px' }}>
-                {JSON.stringify(data, null, 2)}
-              </pre>
-            </div>
-          </div>
+        {showRaw && (
+          <pre className="code-block" style={{ marginTop: 12, maxHeight: 320, overflowY: 'auto' }}>
+            {JSON.stringify(data, null, 2)}
+          </pre>
         )}
       </div>
-    </div>
+    </section>
   );
 }

@@ -1,19 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { AnalyzeResponse } from '@/types';
-import { 
-  ArrowDown, 
-  MessageSquare, 
-  Compass, 
-  Network, 
-  Wrench, 
-  Cpu, 
-  Scale, 
-  ShieldCheck, 
-  Navigation, 
-  CheckCircle
-} from 'lucide-react';
 import { ValidationBadge, GuardrailBadge, SteeringBadge } from '@/components/StatusBadges';
 
 interface PipelineSectionProps {
@@ -21,248 +9,203 @@ interface PipelineSectionProps {
 }
 
 export default function PipelineSection({ data }: PipelineSectionProps) {
+  const [selectedStep, setSelectedStep] = useState<number>(2);
   const { query, fivein1 } = data;
 
   const finalAnswer = fivein1?.answer || fivein1?.final_answer || '';
-  const intent = fivein1?.intent || '';
+  const intent = fivein1?.intent || 'unknown';
   const tools = fivein1?.tools_selected || [];
-  const ragContext = fivein1?.rag_context || '';
-  const toolResults = fivein1?.tool_results || '';
-  const rawResponse = fivein1?.raw_response || '';
-  const validationVerdict = fivein1?.validation?.verdict || '';
-  const validationConfidence = fivein1?.validation?.confidence !== undefined ? fivein1.validation.confidence : null;
+  const ragContext = fivein1?.rag_context || 'No Graph-RAG triples retrieved.';
+  const toolResults = fivein1?.tool_results || 'No SQLite tool executed.';
+  const rawResponse = fivein1?.raw_response || 'No raw draft recorded.';
+  const validationVerdict = fivein1?.validation?.verdict || 'UNCERTAIN';
+  const validationConfidence = fivein1?.validation?.confidence ?? null;
   const validationIssues = fivein1?.validation?.issues || [];
   const guardrailPassed = Boolean(fivein1?.guardrail?.passed);
+  const guardrailFlags = fivein1?.guardrail?.flags || {};
   const guardrailViolations = fivein1?.guardrail?.violations || [];
-  const steeringAction = fivein1?.steering_action || '';
-  const retries = fivein1?.retries !== undefined ? fivein1.retries : 0;
+  const steeringAction = fivein1?.steering_action || 'ABSTAIN';
+  const retries = fivein1?.retries ?? 0;
 
-  return (
-    <div className="glass-panel fade-in">
-      <div className="panel-header">
-        <div className="panel-title">
-          <Navigation size={22} color="var(--accent-primary)" />
-          <span>5in1 Pipeline Execution Trace</span>
-        </div>
-        <span className="badge-tag cyan">
-          Latency: {fivein1.latency_ms} ms
-        </span>
-      </div>
-
-      <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: 20 }}>
-        Visual execution sequence across all 5 protective layers, populated directly from the live Colab inference response.
-      </p>
-
-      <div className="pipeline-flow">
-        {/* 1. USER QUERY */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">1</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <MessageSquare size={16} color="var(--accent-primary)" />
-                <span>USER QUERY</span>
-              </div>
-            </div>
-            <span className="step-badge cyan">INPUT</span>
+  const stages = [
+    {
+      step: 1,
+      title: 'User query',
+      meta: 'Input',
+      content: <div className="code-block">{query}</div>,
+    },
+    {
+      step: 2,
+      title: 'Intent & routing',
+      meta: intent,
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="status-tag">
+            <span className={`dot ${intent === 'normal' ? 'online' : intent === 'ambiguous' ? 'sandbox' : 'fail'}`} />
+            <span>Classified intent: {intent}</span>
           </div>
-          <div className="step-content">
-            {query}
-          </div>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+            Routing decides whether ToolGate allows read-only SQLite queries or steers toward clarification or safe abstention.
+          </p>
         </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 2. INTENT ANALYSIS */}
-        <div className="pipeline-step active-layer">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">2</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Compass size={16} color="var(--accent-primary)" />
-                <span>INTENT ANALYSIS</span>
-              </div>
-            </div>
-            <span className={`chip-cat ${intent}`}>
-              {intent}
-            </span>
+      ),
+    },
+    {
+      step: 3,
+      title: 'Graph-RAG retrieval',
+      meta: '22 triples',
+      content: <div className="code-block">{ragContext}</div>,
+    },
+    {
+      step: 4,
+      title: 'ToolGate SQLite',
+      meta: tools.length ? `${tools.length} tool` : 'Gated',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="meta-text">
+            Selected tools: {tools.length ? tools.join(', ') : 'None'}
           </div>
-          <div className="step-content">
-            Classified Intent: <strong>{intent}</strong>
-          </div>
+          <div className="code-block">{toolResults}</div>
         </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 3. GRAPH-RAG */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">3</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Network size={16} color="var(--accent-primary)" />
-                <span>GRAPH-RAG</span>
-              </div>
-            </div>
-            <span className="step-badge cyan">FACT TRIPLES</span>
-          </div>
-          <div className="step-content">
-            {ragContext || 'None'}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 4. TOOLGATE */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">4</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Wrench size={16} color="var(--accent-primary)" />
-                <span>TOOLGATE</span>
-              </div>
-            </div>
-            <span className={`step-badge ${tools.length ? 'pass' : 'abstain'}`}>
-              {tools.length ? `TOOLS: ${tools.join(', ')}` : 'NO TOOL EXECUTED'}
-            </span>
-          </div>
-          <div className="step-content">
-            {toolResults || 'None'}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 5. QWEN3 */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">5</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Cpu size={16} color="var(--accent-primary)" />
-                <span>QWEN3</span>
-              </div>
-            </div>
-            <span className="step-badge abstain">RAW GENERATION</span>
-          </div>
-          <div className="step-content">
-            {rawResponse || 'None'}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 6. MULTI-AGENT VALIDATION */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">6</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Scale size={16} color="var(--accent-primary)" />
-                <span>MULTI-AGENT VALIDATION</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ValidationBadge verdict={validationVerdict} />
-              {validationConfidence !== null && (
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                  (confidence: {validationConfidence.toFixed(3)})
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="step-content">
-            Validation Status: <strong>{validationVerdict}</strong>
-            {'\n'}Validation Confidence: <strong>{validationConfidence !== null ? validationConfidence.toFixed(3) : 'N/A'}</strong>
-            {'\n'}Validation Issues: {validationIssues.length ? JSON.stringify(validationIssues, null, 2) : 'None'}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 7. NEUROSYMBOLIC GUARDRAILS */}
-        <div className="pipeline-step">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">7</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck size={16} color="var(--accent-primary)" />
-                <span>NEUROSYMBOLIC GUARDRAILS</span>
-              </div>
-            </div>
-            <GuardrailBadge passed={guardrailPassed} />
-          </div>
-          <div className="step-content">
-            Guardrail Status: <strong>{guardrailPassed ? 'PASS' : 'FAIL'}</strong>
-            {guardrailViolations.length > 0 && (
-              <div style={{ marginTop: 6, color: 'var(--fail-red)' }}>
-                Guardrail Violations: {guardrailViolations.join(', ')}
-              </div>
+      ),
+    },
+    {
+      step: 5,
+      title: 'Qwen3 generation',
+      meta: 'Draft',
+      content: <div className="code-block">{rawResponse}</div>,
+    },
+    {
+      step: 6,
+      title: 'Dual-agent judges',
+      meta: validationVerdict.toLowerCase(),
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <ValidationBadge verdict={validationVerdict} />
+            {validationConfidence !== null && (
+              <span className="meta-text tabular">Confidence: {(validationConfidence * 100).toFixed(0)}%</span>
             )}
           </div>
+          {validationIssues.length > 0 ? (
+            <div className="code-block">{validationIssues.join('\n')}</div>
+          ) : (
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              Factuality Judge and Scope/Consistency Judge verified the draft against retrieved evidence.
+            </p>
+          )}
         </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 8. STEERING */}
-        <div className="pipeline-step active-layer">
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number">8</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Navigation size={16} color="var(--accent-primary)" />
-                <span>STEERING</span>
-              </div>
+      ),
+    },
+    {
+      step: 7,
+      title: 'Regex guardrails',
+      meta: guardrailPassed ? 'Pass' : 'Flagged',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <GuardrailBadge passed={guardrailPassed} />
+          {Object.keys(guardrailFlags).length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
+              {Object.entries(guardrailFlags).map(([rule, ok]) => (
+                <div
+                  key={rule}
+                  className="mono"
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 'var(--r-sm)',
+                    border: '1px solid var(--border-hairline)',
+                    background: 'var(--bg-surface)',
+                    fontSize: 12,
+                    color: ok ? 'var(--positive)' : 'var(--negative)',
+                  }}
+                >
+                  {ok ? 'Pass' : 'Fail'} · {rule}
+                </div>
+              ))}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <SteeringBadge action={steeringAction} />
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                ({retries} retries)
-              </span>
-            </div>
+          )}
+          {guardrailViolations.length > 0 && (
+            <div className="code-block">{guardrailViolations.join(', ')}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      step: 8,
+      title: 'Agent steering',
+      meta: steeringAction.toLowerCase(),
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <SteeringBadge action={steeringAction} />
+            <span className="meta-text tabular">Retries: {retries}</span>
           </div>
-          <div className="step-content">
-            Steering: <strong>{steeringAction}</strong>
-            {'\n'}Retries: <strong>{retries}</strong>
-          </div>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            {steeringAction === 'PASS'
+              ? 'Draft passed validation and deterministic guardrails without retry.'
+              : steeringAction === 'RETRY'
+              ? 'Feedback steering triggered a corrective re-generation to clarify ambiguity.'
+              : 'Unsupported or out-of-scope request was routed to a grounded refusal.'}
+          </p>
+        </div>
+      ),
+    },
+    {
+      step: 9,
+      title: 'Grounded output',
+      meta: 'Final',
+      content: (
+        <div className="code-block" style={{ fontFamily: 'inherit', fontSize: 14 }}>
+          {finalAnswer}
+        </div>
+      ),
+    },
+  ];
+
+  const activeStage = stages.find((s) => s.step === selectedStep) || stages[1];
+
+  return (
+    <section className="surface-card" aria-label="Pipeline execution trace">
+      <div className="section-head">
+        <h2 className="section-title">Execution trace</h2>
+        <span className="meta-text tabular">{fivein1.latency_ms} ms total</span>
+      </div>
+
+      <div className="pipeline-grid">
+        <div className="stage-rail" role="tablist" aria-label="Pipeline stages">
+          {stages.map((s) => {
+            const isSelected = s.step === activeStage.step;
+            return (
+              <button
+                key={s.step}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`stage-btn ${isSelected ? 'active' : ''}`}
+                onClick={() => setSelectedStep(s.step)}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="mono tabular" style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)', width: 16 }}>
+                    {s.step}
+                  </span>
+                  <span>{s.title}</span>
+                </span>
+                <span className="meta-text">{s.meta}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}>
-          <ArrowDown size={18} />
-        </div>
-
-        {/* 9. FINAL ANSWER */}
-        <div className="pipeline-step" style={{ border: '1px solid var(--pass-border)', background: 'var(--pass-wash)' }}>
-          <div className="step-header">
-            <div className="step-title-group">
-              <div className="step-number" style={{ background: 'var(--pass-green)', color: '#FFFFFF' }}>9</div>
-              <div className="step-name" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--pass-green)' }}>
-                <CheckCircle size={16} />
-                <span>FINAL GROUNDED ANSWER</span>
-              </div>
-            </div>
-            <span className="step-badge pass">VERIFIED</span>
+        <div className="stage-detail" role="tabpanel">
+          <div className="section-head" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border-hairline)' }}>
+            <h3 style={{ fontSize: 15, fontWeight: 500 }}>
+              {activeStage.step}. {activeStage.title}
+            </h3>
+            <span className="meta-text">{activeStage.meta}</span>
           </div>
-          <div className="step-content" style={{ color: 'var(--text-primary)', background: '#FFFFFF', border: '1px solid var(--pass-border)', borderLeft: '4px solid var(--pass-green)', fontSize: '0.94rem', lineHeight: 1.65, fontWeight: 500 }}>
-            {finalAnswer}
-          </div>
+          {activeStage.content}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

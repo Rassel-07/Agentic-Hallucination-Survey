@@ -1,32 +1,20 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, XCircle, AlertTriangle, RotateCw, Ban } from 'lucide-react';
 
 interface ValidationBadgeProps {
   verdict?: string;
-  className?: string;
 }
 
-export function ValidationBadge({ verdict, className = '' }: ValidationBadgeProps) {
+export function ValidationBadge({ verdict }: ValidationBadgeProps) {
   const v = (verdict || '').toUpperCase();
-  if (v === 'VALID') {
-    return (
-      <span className={`step-badge pass ${className}`.trim()}>
-        <CheckCircle2 size={12} /> VALID
-      </span>
-    );
-  }
-  if (v === 'INVALID') {
-    return (
-      <span className={`step-badge fail ${className}`.trim()}>
-        <XCircle size={12} /> INVALID
-      </span>
-    );
-  }
+  const dotClass = v === 'VALID' ? 'online' : v === 'INVALID' ? 'fail' : 'sandbox';
+  const label = v === 'VALID' ? 'Valid' : v === 'INVALID' ? 'Invalid' : 'Uncertain';
+
   return (
-    <span className={`step-badge retry ${className}`.trim()}>
-      <AlertTriangle size={12} /> UNCERTAIN
+    <span className="status-tag">
+      <span className={`dot ${dotClass}`} aria-hidden="true" />
+      <span>Judge: {label}</span>
     </span>
   );
 }
@@ -34,49 +22,31 @@ export function ValidationBadge({ verdict, className = '' }: ValidationBadgeProp
 interface GuardrailBadgeProps {
   passed: boolean;
   label?: string;
-  className?: string;
 }
 
-export function GuardrailBadge({ passed, label, className = '' }: GuardrailBadgeProps) {
-  const text = label || (passed ? 'PASS' : 'FAIL');
-  return passed ? (
-    <span className={`step-badge pass ${className}`.trim()}>
-      <CheckCircle2 size={12} /> {text}
-    </span>
-  ) : (
-    <span className={`step-badge fail ${className}`.trim()}>
-      <XCircle size={12} /> {text}
+export function GuardrailBadge({ passed, label }: GuardrailBadgeProps) {
+  const text = label || (passed ? 'Guardrails passed' : 'Guardrail violation');
+  return (
+    <span className="status-tag">
+      <span className={`dot ${passed ? 'online' : 'fail'}`} aria-hidden="true" />
+      <span>{text}</span>
     </span>
   );
 }
 
 interface SteeringBadgeProps {
   action?: string;
-  prefix?: string;
-  className?: string;
 }
 
-export function SteeringBadge({ action, prefix, className = '' }: SteeringBadgeProps) {
-  const a = (action || '').toUpperCase();
-  const label = prefix ? `${prefix}: ${a}` : a;
+export function SteeringBadge({ action }: SteeringBadgeProps) {
+  const a = (action || 'ABSTAIN').toUpperCase();
+  const dotClass = a === 'PASS' ? 'online' : a === 'RETRY' ? 'sandbox' : 'accent';
+  const text = a === 'PASS' ? 'Pass' : a === 'RETRY' ? 'Retry' : 'Abstain';
 
-  if (a === 'PASS') {
-    return (
-      <span className={`step-badge pass ${className}`.trim()}>
-        <CheckCircle2 size={12} /> {label}
-      </span>
-    );
-  }
-  if (a === 'RETRY') {
-    return (
-      <span className={`step-badge retry ${className}`.trim()}>
-        <RotateCw size={12} /> {label}
-      </span>
-    );
-  }
   return (
-    <span className={`step-badge abstain ${className}`.trim()}>
-      <Ban size={12} /> {label || (prefix ? `${prefix}: ABSTAIN` : 'ABSTAIN')}
+    <span className="status-tag">
+      <span className={`dot ${dotClass}`} aria-hidden="true" />
+      <span>Steering: {text}</span>
     </span>
   );
 }

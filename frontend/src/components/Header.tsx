@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { HealthResponse } from '@/types';
-import { Sparkles, Settings, Activity, Layers, Database } from 'lucide-react';
+import { Terminal, BarChart2, Layers, Database, Settings } from 'lucide-react';
 
 interface HeaderProps {
   activeTab: string;
@@ -12,6 +12,13 @@ interface HeaderProps {
   onOpenConfig: () => void;
 }
 
+const NAV_ITEMS = [
+  { id: 'inspector', label: 'Inference console', icon: Terminal, count: null },
+  { id: 'evaluation', label: 'Evaluation', icon: BarChart2, count: '25' },
+  { id: 'ablation', label: 'Ablation matrix', icon: Layers, count: '6' },
+  { id: 'graph', label: 'Graph & dataset', icon: Database, count: '22' },
+];
+
 export default function Header({
   activeTab,
   setActiveTab,
@@ -20,74 +27,106 @@ export default function Header({
   onOpenConfig,
 }: HeaderProps) {
   return (
-    <header className="header-wrapper">
-      <div className="header-top">
-        <div className="brand-section">
-          <div className="brand-badge-row">
-            <span className="badge-tag purple">Qwen3 8B 4-bit (Colab GPU)</span>
-            <span className="badge-tag">Hotel Booking</span>
-          </div>
-          <h1 className="brand-title">5 in 1 Hotel Agent</h1>
-          <h2 className="brand-subtitle">A safer and more grounded Qwen3 hotel-booking agent</h2>
-          <p className="brand-desc">
-            This demonstration contrasts the unassisted Qwen3 baseline response against the complete
-            <strong> 5 in 1 neurosymbolic pipeline</strong> (Graph-RAG, ToolGate, Multi-Agent Validation, Neurosymbolic Guardrails, and Agent Steering)
-            running live on Google Colab GPU runtime.
-          </p>
+    <>
+      {/* Mobile Compact Header */}
+      <div className="mobile-nav">
+        <div className="brand-wordmark">
+          <span className="brand-mark">5/1</span>
+          <span>5in1 Hotel Agent</span>
         </div>
 
-        {/* Precision Hardware Status Indicator */}
-        <div
-          className="status-pill"
-          onClick={onOpenConfig}
-          title={isConnected && backendInfo?.model_name ? `Connected to ${backendInfo.model_name} (${backendInfo.runtime || 'GPU'})` : 'Click to view or configure Colab API connection'}
-        >
-          <div className={`status-dot ${isConnected ? 'online' : 'offline'}`} />
-          <div className="status-text">
-            {isConnected ? (
-              <span style={{ color: 'var(--pass-green)' }}>API CONNECTED</span>
-            ) : (
-              <span style={{ color: 'var(--fail-red)' }}>BACKEND OFFLINE</span>
-            )}
-          </div>
-          <Settings size={13} color="var(--text-muted)" style={{ marginLeft: 2 }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`scenario-chip ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              <span>{item.label}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="scenario-chip"
+            onClick={onOpenConfig}
+            aria-label="Configure Colab endpoint"
+          >
+            <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} />
+            <span>{isConnected ? 'Live' : 'Sandbox'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <nav className="nav-tabs">
-        <button
-          className={`nav-tab ${activeTab === 'inspector' ? 'active' : ''}`}
-          onClick={() => setActiveTab('inspector')}
-        >
-          <Sparkles size={16} />
-          <span>Live Inference</span>
-        </button>
+      {/* Desktop 260px Sidebar */}
+      <aside className="sidebar" aria-label="Primary navigation">
+        <div>
+          <div className="sidebar-brand">
+            <div className="brand-wordmark">
+              <span className="brand-mark">5/1</span>
+              <span>5in1 Hotel Agent</span>
+            </div>
+            <div className="brand-meta mono tabular">Qwen3-8B · 119,390 rows</div>
+          </div>
 
-        <button
-          className={`nav-tab ${activeTab === 'evaluation' ? 'active' : ''}`}
-          onClick={() => setActiveTab('evaluation')}
-        >
-          <Activity size={16} />
-          <span>Evaluation Dashboard</span>
-        </button>
+          <div className="nav-section-label">Workbench</div>
+          <nav className="nav-list">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-row ${isActive ? 'active' : ''}`}
+                  onClick={() => setActiveTab(item.id)}
+                >
+                  <span className="nav-row-left">
+                    <span className="nav-icon-box" aria-hidden="true">
+                      <Icon size={16} strokeWidth={1.5} />
+                    </span>
+                    <span>{item.label}</span>
+                  </span>
+                  {item.count && <span className="nav-count tabular">{item.count}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-        <button
-          className={`nav-tab ${activeTab === 'ablation' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ablation')}
-        >
-          <Layers size={16} />
-          <span>Ablation Matrix</span>
-        </button>
+        <div className="sidebar-footer">
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+              <span>5-layer protection</span>
+              <span className="mono tabular">Active</span>
+            </div>
+            <div className="layer-strip" title="Graph-RAG · ToolGate · Judges · Guardrails · Steering">
+              <span className="layer-pip on" />
+              <span className="layer-pip on" />
+              <span className="layer-pip on" />
+              <span className="layer-pip on" />
+              <span className="layer-pip on" />
+            </div>
+          </div>
 
-        <button
-          className={`nav-tab ${activeTab === 'graph' ? 'active' : ''}`}
-          onClick={() => setActiveTab('graph')}
-        >
-          <Database size={16} />
-          <span>Knowledge Graph & Dataset</span>
-        </button>
-      </nav>
-    </header>
+          <button
+            type="button"
+            className="connection-btn"
+            onClick={onOpenConfig}
+            title={
+              isConnected && backendInfo?.model_name
+                ? `Connected to ${backendInfo.model_name}`
+                : 'Configure live Colab Cloudflare Tunnel URL'
+            }
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} aria-hidden="true" />
+              <span>{isConnected ? 'Live Colab GPU' : 'Sandbox mode'}</span>
+            </span>
+            <Settings size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
