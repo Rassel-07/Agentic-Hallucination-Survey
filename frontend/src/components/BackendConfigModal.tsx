@@ -40,7 +40,7 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
     setUrl(active);
     setStatus({
       success: true,
-      message: envUrl ? `Reset to ${envUrl}` : 'Cleared custom URL. Sandbox mode active.',
+      message: envUrl ? `Reset to ${envUrl}` : 'Custom URL cleared. Sandbox mode is active.',
     });
     setTimeout(() => onConnected(), 350);
   };
@@ -58,7 +58,7 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
       const modelLabel = health.model_name || 'Qwen3 8B';
       setStatus({
         success: true,
-        message: `Connected to ${modelLabel}`,
+        message: `Connected to ${modelLabel}.`,
       });
       setTimeout(() => {
         onConnected();
@@ -67,16 +67,16 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
     } else {
       setStatus({
         success: false,
-        message: 'Could not reach backend. Verify your Colab FastAPI server and Cloudflare Tunnel.',
+        message: 'Connection failed. Confirm your Colab FastAPI server and Cloudflare Tunnel are active, then try again.',
       });
     }
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className="modal-panel enter-fade" onClick={(e) => e.stopPropagation()}>
-        <div className="section-head" style={{ marginBottom: 12 }}>
-          <h2 id="modal-title" style={{ fontSize: 16, fontWeight: 500 }}>
+      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="section-head" style={{ marginBottom: 'var(--s-100)' }}>
+          <h2 id="modal-title" className="title-2">
             Colab inference endpoint
           </h2>
           <button
@@ -84,22 +84,23 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
             onClick={onClose}
             aria-label="Close"
             className="btn-secondary"
-            style={{ width: 32, height: 32, padding: 0 }}
+            style={{ width: 32, minHeight: 32, padding: 0 }}
           >
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 16 }}>
-          Enter the Cloudflare Tunnel URL from your Google Colab backend. When offline, the workbench uses pre-recorded empirical traces.
+        <p className="body-6" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-200)' }}>
+          Paste the Cloudflare Tunnel URL from your Google Colab backend. When no tunnel is active, the console runs recorded empirical traces.
         </p>
 
-        <div style={{ marginBottom: 16 }}>
+        <div style={{ marginBottom: 'var(--s-200)' }}>
           <label
             htmlFor="colab-url-input"
-            style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}
+            className="caption-4"
+            style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}
           >
-            Tunnel base URL
+            Tunnel URL
           </label>
           <input
             id="colab-url-input"
@@ -108,17 +109,17 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
             style={{ width: '100%' }}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://xxxx-xxxx.trycloudflare.com"
+            placeholder="https://example.trycloudflare.com"
           />
         </div>
 
         {status && (
           <div
+            className="body-6"
             style={{
-              padding: '10px 12px',
+              padding: 'var(--s-100) var(--s-200)',
               borderRadius: 'var(--r-md)',
-              fontSize: 13,
-              marginBottom: 16,
+              marginBottom: 'var(--s-200)',
               background: status.success ? 'var(--positive-tint)' : 'var(--negative-tint)',
               color: status.success ? 'var(--positive)' : 'var(--negative)',
             }}
@@ -127,12 +128,12 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--s-75)', flexWrap: 'wrap' }}>
           <button type="button" className="btn-secondary" onClick={handleResetToEnv}>
             {envUrl ? 'Reset to default' : 'Clear URL'}
           </button>
 
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--s-75)' }}>
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
@@ -142,8 +143,7 @@ export default function BackendConfigModal({ isOpen, onClose, onConnected }: Bac
               onClick={handleTestAndSave}
               disabled={testing || !url.trim()}
             >
-              {testing ? <span className="spinner" /> : null}
-              <span>Test &amp; save</span>
+              <span>{testing ? 'Testing' : 'Test and save'}</span>
             </button>
           </div>
         </div>

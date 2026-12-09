@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { HealthResponse } from '@/types';
-import { Terminal, BarChart2, Layers, Database, Settings } from 'lucide-react';
+import { Menu, X, SlidersHorizontal } from 'lucide-react';
 
 interface HeaderProps {
   activeTab: string;
@@ -13,10 +13,10 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS = [
-  { id: 'inspector', label: 'Inference console', icon: Terminal, count: null },
-  { id: 'evaluation', label: 'Evaluation', icon: BarChart2, count: '25' },
-  { id: 'ablation', label: 'Ablation matrix', icon: Layers, count: '6' },
-  { id: 'graph', label: 'Graph & dataset', icon: Database, count: '22' },
+  { id: 'inspector', label: 'Console' },
+  { id: 'evaluation', label: 'Evaluation' },
+  { id: 'ablation', label: 'Ablation' },
+  { id: 'graph', label: 'Knowledge' },
 ];
 
 export default function Header({
@@ -26,107 +26,145 @@ export default function Header({
   backendInfo,
   onOpenConfig,
 }: HeaderProps) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
+
+  const handleSelectTab = (id: string) => {
+    setActiveTab(id);
+    setDrawerOpen(false);
+  };
+
   return (
     <>
-      {/* Mobile Compact Header */}
-      <div className="mobile-nav">
-        <div className="brand-wordmark">
-          <span className="brand-mark">5/1</span>
-          <span>5in1 Hotel Agent</span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`scenario-chip ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(item.id)}
-            >
-              <span>{item.label}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="scenario-chip"
-            onClick={onOpenConfig}
-            aria-label="Configure Colab endpoint"
+      <div className="nav-float-wrap">
+        <header className="nav-float">
+          <a
+            href="#main-content"
+            className="nav-brand title-4"
+            onClick={(e) => {
+              e.preventDefault();
+              handleSelectTab('inspector');
+            }}
           >
-            <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} />
-            <span>{isConnected ? 'Live' : 'Sandbox'}</span>
-          </button>
-        </div>
-      </div>
+            <span
+              className="mono caption-4"
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 'var(--r-sm)',
+                background: 'var(--text-primary)',
+                color: '#FFFFFF',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              5
+            </span>
+            <span>Hotel Agent</span>
+          </a>
 
-      {/* Desktop 260px Sidebar */}
-      <aside className="sidebar" aria-label="Primary navigation">
-        <div>
-          <div className="sidebar-brand">
-            <div className="brand-wordmark">
-              <span className="brand-mark">5/1</span>
-              <span>5in1 Hotel Agent</span>
-            </div>
-            <div className="brand-meta mono tabular">Qwen3-8B · 119,390 rows</div>
-          </div>
-
-          <div className="nav-section-label">Workbench</div>
-          <nav className="nav-list">
+          <nav className="nav-links" aria-label="Primary">
             {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className={`nav-row ${isActive ? 'active' : ''}`}
-                  onClick={() => setActiveTab(item.id)}
+                  className={`nav-pill-btn ${isActive ? 'active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleSelectTab(item.id)}
                 >
-                  <span className="nav-row-left">
-                    <span className="nav-icon-box" aria-hidden="true">
-                      <Icon size={16} strokeWidth={1.5} />
-                    </span>
-                    <span>{item.label}</span>
-                  </span>
-                  {item.count && <span className="nav-count tabular">{item.count}</span>}
+                  {item.label}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        <div className="sidebar-footer">
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-              <span>5-layer protection</span>
-              <span className="mono tabular">Active</span>
-            </div>
-            <div className="layer-strip" title="Graph-RAG · ToolGate · Judges · Guardrails · Steering">
-              <span className="layer-pip on" />
-              <span className="layer-pip on" />
-              <span className="layer-pip on" />
-              <span className="layer-pip on" />
-              <span className="layer-pip on" />
-            </div>
+          <div className="nav-desktop-action" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: 36, padding: '4px 12px', fontSize: 13 }}
+              onClick={onOpenConfig}
+              title={
+                isConnected && backendInfo?.model_name
+                  ? `Connected to ${backendInfo.model_name}`
+                  : 'Configure live Colab tunnel URL'
+              }
+            >
+              <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} aria-hidden="true" />
+              <span>{isConnected ? 'Live Colab' : 'Sandbox'}</span>
+              <SlidersHorizontal size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
+            </button>
           </div>
 
           <button
             type="button"
-            className="connection-btn"
-            onClick={onOpenConfig}
-            title={
-              isConnected && backendInfo?.model_name
-                ? `Connected to ${backendInfo.model_name}`
-                : 'Configure live Colab Cloudflare Tunnel URL'
-            }
+            className="nav-mobile-toggle"
+            aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen((prev) => !prev)}
           >
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} aria-hidden="true" />
-              <span>{isConnected ? 'Live Colab GPU' : 'Sandbox mode'}</span>
-            </span>
-            <Settings size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
+            {drawerOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
+          </button>
+        </header>
+      </div>
+
+      {drawerOpen && (
+        <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+          <div>
+            <div className="section-head" style={{ marginBottom: 'var(--s-400)' }}>
+              <span className="title-3">Menu</span>
+              <button
+                type="button"
+                className="nav-mobile-toggle"
+                style={{ display: 'inline-flex' }}
+                aria-label="Close navigation menu"
+                onClick={() => setDrawerOpen(false)}
+              >
+                <X size={18} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-75)' }}>
+              {NAV_ITEMS.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mobile-drawer-link ${activeTab === item.id ? 'active' : ''}`}
+                  style={{ animationDelay: `${idx * 60}ms` }}
+                  onClick={() => handleSelectTab(item.id)}
+                >
+                  <span>{item.label}</span>
+                  {activeTab === item.id && <span className="dot accent" />}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ width: '100%' }}
+            onClick={() => {
+              setDrawerOpen(false);
+              onOpenConfig();
+            }}
+          >
+            <span className={`dot ${isConnected ? 'online' : 'sandbox'}`} />
+            <span>{isConnected ? 'Live Colab connected' : 'Configure Colab endpoint'}</span>
           </button>
         </div>
-      </aside>
+      )}
     </>
   );
 }

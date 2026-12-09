@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
-const plexSans = IBM_Plex_Sans({
+const geistSans = Geist({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const plexMono = IBM_Plex_Mono({
+const geistMono = Geist_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],
   variable: '--font-mono',
@@ -18,9 +18,15 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: '5in1 Hotel Agent — Verification Workbench',
+  title: '5in1 Hotel Agent | Grounded Hospitality Verification',
   description:
-    'Neurosymbolic hallucination mitigation workbench contrasting unassisted Qwen3-8B against Graph-RAG, ToolGate, Dual-Agent Judges, Guardrails, and Steering.',
+    'Contrast unassisted Qwen3 8B against five neurosymbolic protection layers: Graph RAG, ToolGate SQLite, Dual Agent Judges, Regex Guardrails, and Agent Steering.',
+  openGraph: {
+    title: '5in1 Hotel Agent',
+    description:
+      'Neurosymbolic hallucination mitigation workbench for Qwen3 8B on the Kaggle Hotel Booking dataset.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({
@@ -29,8 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <ErrorBoundary>{children}</ErrorBoundary>
       </body>
     </html>

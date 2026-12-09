@@ -84,44 +84,68 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
   const accuracyJump = (summaryData.with5in1_expected_behavior_pct - summaryData.baseline_expected_behavior_pct).toFixed(1);
 
   return (
-    <div className="enter-fade" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* 4 Compact Stat Cards */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-300)' }}>
+      {/* Stat Cards */}
       <div className="stat-row">
         <div className="stat-card">
-          <div className="stat-label">Baseline avg HRS</div>
-          <div className="stat-figure tabular">{summaryData.avg_HRS_without_5in1.toFixed(3)}</div>
-          <div className="stat-delta">Unassisted Qwen3-8B</div>
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            Baseline avg HRS
+          </div>
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {summaryData.avg_HRS_without_5in1.toFixed(3)}
+          </div>
+          <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+            Unassisted Qwen3 8B
+          </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">5in1 avg HRS</div>
-          <div className="stat-figure tabular" style={{ color: 'var(--accent)' }}>
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            5in1 avg HRS
+          </div>
+          <div className="heading-4 mono tabular" style={{ color: 'var(--accent)', marginBottom: 'var(--s-75)' }}>
             {summaryData.avg_HRS_with_5in1.toFixed(3)}
           </div>
-          <div className="stat-delta tabular">-{summaryData.HRS_reduction_pct.toFixed(1)}% vs baseline</div>
+          <div className="caption-5 tabular" style={{ color: 'var(--text-muted)' }}>
+            {summaryData.HRS_reduction_pct.toFixed(1)}% lower vs baseline
+          </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">Safe behavior</div>
-          <div className="stat-figure tabular">{summaryData.with5in1_expected_behavior_pct.toFixed(1)}%</div>
-          <div className="stat-delta tabular">+{accuracyJump}% vs {summaryData.baseline_expected_behavior_pct.toFixed(1)}% baseline</div>
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            Safe behavior
+          </div>
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {summaryData.with5in1_expected_behavior_pct.toFixed(1)}%
+          </div>
+          <div className="caption-5 tabular" style={{ color: 'var(--text-muted)' }}>
+            +{accuracyJump}% vs {summaryData.baseline_expected_behavior_pct.toFixed(1)}% baseline
+          </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">Guardrail violations</div>
-          <div className="stat-figure tabular">{summaryData.guardrail_violation_rate_pct.toFixed(1)}%</div>
-          <div className="stat-delta">{isLiveSource ? 'Live Colab run' : 'Empirical benchmark'}</div>
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            Guardrail violations
+          </div>
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {summaryData.guardrail_violation_rate_pct.toFixed(1)}%
+          </div>
+          <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+            {isLiveSource ? 'Live Colab run' : 'Empirical benchmark'}
+          </div>
         </div>
       </div>
 
-      {/* Main Chart: Category HRS Comparison (280px tall SVG) */}
-      <div className="surface-card">
+      {/* Category HRS Chart */}
+      <div className="card-panel">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Hallucination risk score by category</h2>
-            <div className="meta-text">Lower is safer · Baseline vs 5in1 across 25 benchmark queries</div>
+            <h2 className="title-3">Hallucination risk score by category</h2>
+            <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+              Lower is safer across 25 benchmark queries
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-200)' }}>
             <span className="status-tag">
               <span className="dot" style={{ background: '#D4D4D8' }} />
               <span>Baseline</span>
@@ -133,12 +157,12 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
             <button
               type="button"
               className="btn-secondary"
-              style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+              style={{ minHeight: 32, padding: '4px 12px', fontSize: 12 }}
               onClick={fetchData}
               disabled={loading}
             >
-              <RefreshCw size={14} strokeWidth={1.5} className={loading ? 'spinner' : ''} />
-              <span>Refresh</span>
+              <RefreshCw size={14} strokeWidth={1.5} />
+              <span>{loading ? 'Loading' : 'Refresh'}</span>
             </button>
           </div>
         </div>
@@ -154,13 +178,13 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
               const y = 210 - (tick / 0.85) * 180;
               return (
                 <g key={tick}>
-                  <line x1={48} y1={y} x2={780} y2={y} stroke="rgba(23,23,23,0.07)" strokeWidth={1} />
+                  <line x1={48} y1={y} x2={780} y2={y} stroke="rgba(24,24,27,0.08)" strokeWidth={1} />
                   <text
                     x={38}
                     y={y + 4}
                     textAnchor="end"
-                    fill="#737373"
-                    fontSize={11}
+                    fill="#71717A"
+                    fontSize={12}
                     fontFamily="var(--font-mono), monospace"
                   >
                     {tick.toFixed(1)}
@@ -189,8 +213,8 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
                     x={centerX - 17}
                     y={210 - baseH - 6}
                     textAnchor="middle"
-                    fill="#737373"
-                    fontSize={11}
+                    fill="#71717A"
+                    fontSize={12}
                     fontFamily="var(--font-mono), monospace"
                   >
                     {cat.baseline_HRS.toFixed(2)}
@@ -202,14 +226,14 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
                     width={26}
                     height={Math.max(fiveH, 2)}
                     rx={4}
-                    fill="#1D4ED8"
+                    fill="#2563EB"
                   />
                   <text
                     x={centerX + 17}
                     y={210 - fiveH - 6}
                     textAnchor="middle"
-                    fill="#1D4ED8"
-                    fontSize={11}
+                    fill="#2563EB"
+                    fontSize={12}
                     fontFamily="var(--font-mono), monospace"
                   >
                     {cat.with5in1_HRS.toFixed(2)}
@@ -219,7 +243,7 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
                     x={centerX}
                     y={236}
                     textAnchor="middle"
-                    fill="#525252"
+                    fill="#52525B"
                     fontSize={12}
                     fontFamily="var(--font-sans), sans-serif"
                   >
@@ -232,14 +256,14 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
         </div>
       </div>
 
-      {/* Benchmark Query Inspector */}
-      <div className="surface-card">
+      {/* Benchmark Items */}
+      <div className="card-panel">
         <div className="section-head">
-          <h2 className="section-title">Benchmark items</h2>
+          <h2 className="title-3">Benchmark items</h2>
           <input
             type="text"
             className="text-input"
-            style={{ width: 240, height: 34, fontSize: 13 }}
+            style={{ maxWidth: 240, minHeight: 36 }}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search"
@@ -247,7 +271,7 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
           />
         </div>
 
-        <div className="chip-list" style={{ marginBottom: 16 }}>
+        <div className="chip-list" style={{ marginBottom: 'var(--s-200)' }}>
           {categoryOptions.map((cat) => (
             <button
               key={cat}
@@ -261,27 +285,19 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
         </div>
 
         {selectedItem && (
-          <div
-            style={{
-              background: 'var(--bg-page)',
-              border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--r-md)',
-              padding: 16,
-              marginBottom: 16,
-            }}
-          >
-            <div className="section-head" style={{ marginBottom: 12 }}>
+          <div className="card-inset" style={{ marginBottom: 'var(--s-200)' }}>
+            <div className="section-head" style={{ marginBottom: 'var(--s-100)' }}>
               <div>
-                <div className="meta-text" style={{ marginBottom: 4 }}>
+                <div className="caption-5 mono" style={{ color: 'var(--text-muted)', marginBottom: 'var(--s-50)' }}>
                   {selectedItem.id} · {formatCategoryLabel(selectedItem.category)} · HRS {selectedItem.baseline_HRS.toFixed(2)} to {selectedItem.with5in1_HRS.toFixed(2)}
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 500 }}>{selectedItem.query}</div>
+                <div className="title-4">{selectedItem.query}</div>
               </div>
               {onTestInConsole && (
                 <button
                   type="button"
                   className="btn-primary"
-                  style={{ height: 34, padding: '0 12px', fontSize: 13 }}
+                  style={{ minHeight: 32, padding: '4px 12px', fontSize: 12 }}
                   onClick={() => onTestInConsole(selectedItem.query)}
                 >
                   <Play size={14} strokeWidth={1.5} />
@@ -290,13 +306,15 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
               )}
             </div>
 
-            <div className="diff-grid" style={{ gap: 12 }}>
-              <div className="code-block" style={{ fontFamily: 'inherit', fontSize: 13 }}>
-                <div className="meta-text" style={{ marginBottom: 6 }}>Baseline</div>
+            <div className="diff-grid" style={{ gap: 'var(--s-100)' }}>
+              <div className="code-block body-6" style={{ fontFamily: 'inherit' }}>
+                <div className="caption-5 mono" style={{ color: 'var(--text-muted)', marginBottom: 'var(--s-50)' }}>
+                  Baseline
+                </div>
                 {selectedItem.baseline_response || 'No recorded baseline text'}
               </div>
-              <div className="code-block" style={{ fontFamily: 'inherit', fontSize: 13 }}>
-                <div className="meta-text" style={{ marginBottom: 6, color: 'var(--accent)' }}>
+              <div className="code-block body-6" style={{ fontFamily: 'inherit' }}>
+                <div className="caption-5 mono" style={{ color: 'var(--accent)', marginBottom: 'var(--s-50)' }}>
                   5in1 ({selectedItem.steering.toLowerCase()})
                 </div>
                 {selectedItem.with5in1_response || 'No recorded 5in1 text'}
@@ -335,7 +353,7 @@ export default function EvaluationDashboard({ isConnected, onTestInConsole }: Ev
                     <td className="mono tabular" style={{ textAlign: 'right', color: 'var(--accent)', fontWeight: 500 }}>
                       {item.with5in1_HRS.toFixed(2)}
                     </td>
-                    <td className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <td className="mono caption-5" style={{ color: 'var(--text-secondary)' }}>
                       {item.steering.toLowerCase()}
                     </td>
                   </tr>

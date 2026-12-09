@@ -41,56 +41,55 @@ export default function AblationMatrix({ isConnected }: AblationMatrixProps) {
   const activeRow = data.find((d) => d.configuration === selectedConfig) || fullBaseline;
 
   return (
-    <div className="enter-fade" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div className="surface-card">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-300)' }}>
+      <div className="card-panel">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Component-wise ablation</h2>
-            <div className="meta-text">Isolating each layer across 25 benchmark queries</div>
+            <h2 className="title-3">Component ablation</h2>
+            <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+              Isolating each protection layer across 25 benchmark queries
+            </div>
           </div>
           <button
             type="button"
             className="btn-secondary"
-            style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+            style={{ minHeight: 32, padding: '4px 12px', fontSize: 12 }}
             onClick={fetchData}
             disabled={loading}
           >
-            <RefreshCw size={14} strokeWidth={1.5} className={loading ? 'spinner' : ''} />
-            <span>Refresh</span>
+            <RefreshCw size={14} strokeWidth={1.5} />
+            <span>{loading ? 'Loading' : 'Refresh'}</span>
           </button>
         </div>
 
         {activeRow && fullBaseline && (
           <div
+            className="card-inset"
             style={{
-              background: 'var(--bg-page)',
-              border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--r-md)',
-              padding: 16,
-              marginBottom: 16,
+              marginBottom: 'var(--s-200)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: 16,
+              gap: 'var(--s-200)',
               flexWrap: 'wrap',
             }}
           >
             <div>
-              <div style={{ fontSize: 14, fontWeight: 500 }}>{activeRow.configuration}</div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
+              <div className="title-4">{activeRow.configuration}</div>
+              <div className="body-6" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
                 {activeRow.description}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 24 }}>
+            <div style={{ display: 'flex', gap: 'var(--s-300)' }}>
               <div>
-                <div className="meta-text">Safe behavior delta</div>
-                <div className="mono tabular" style={{ fontSize: 16, fontWeight: 500 }}>
+                <div className="caption-5" style={{ color: 'var(--text-muted)' }}>Safe behavior delta</div>
+                <div className="mono tabular title-3">
                   {(activeRow.mean_expected_behavior_pct - fullBaseline.mean_expected_behavior_pct).toFixed(1)}%
                 </div>
               </div>
               <div>
-                <div className="meta-text">HRS delta</div>
-                <div className="mono tabular" style={{ fontSize: 16, fontWeight: 500 }}>
+                <div className="caption-5" style={{ color: 'var(--text-muted)' }}>HRS delta</div>
+                <div className="mono tabular title-3">
                   +{(activeRow.mean_HRS - fullBaseline.mean_HRS).toFixed(3)}
                 </div>
               </div>
@@ -98,7 +97,7 @@ export default function AblationMatrix({ isConnected }: AblationMatrixProps) {
           </div>
         )}
 
-        <div className="table-wrap" style={{ marginBottom: 20 }}>
+        <div className="table-wrap" style={{ marginBottom: 'var(--s-300)' }}>
           <table className="data-table">
             <thead>
               <tr>
@@ -139,15 +138,14 @@ export default function AblationMatrix({ isConnected }: AblationMatrixProps) {
           </table>
         </div>
 
-        {/* Comparison Bars: One accent on Full 5in1, neutral on rest */}
         <div className="diff-grid">
-          <div style={{ background: 'var(--bg-page)', padding: 16, borderRadius: 'var(--r-md)', border: '1px solid var(--border-hairline)' }}>
-            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 12 }}>Safe behavior (%)</div>
+          <div className="card-inset">
+            <div className="title-4" style={{ marginBottom: 'var(--s-100)' }}>Safe behavior (%)</div>
             {data.map((row) => {
               const isFull = row.configuration === 'Full 5in1';
               return (
-                <div key={row.configuration} style={{ marginBottom: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                <div key={row.configuration} style={{ marginBottom: 'var(--s-100)' }}>
+                  <div className="caption-5" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--s-50)' }}>
                     <span>{row.configuration}</span>
                     <span className="mono tabular">{row.mean_expected_behavior_pct.toFixed(1)}%</span>
                   </div>
@@ -166,13 +164,13 @@ export default function AblationMatrix({ isConnected }: AblationMatrixProps) {
             })}
           </div>
 
-          <div style={{ background: 'var(--bg-page)', padding: 16, borderRadius: 'var(--r-md)', border: '1px solid var(--border-hairline)' }}>
-            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 12 }}>Mean HRS (lower is safer)</div>
+          <div className="card-inset">
+            <div className="title-4" style={{ marginBottom: 'var(--s-100)' }}>Mean HRS (lower is safer)</div>
             {data.map((row) => {
               const isFull = row.configuration === 'Full 5in1';
               return (
-                <div key={row.configuration} style={{ marginBottom: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                <div key={row.configuration} style={{ marginBottom: 'var(--s-100)' }}>
+                  <div className="caption-5" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--s-50)' }}>
                     <span>{row.configuration}</span>
                     <span className="mono tabular">{row.mean_HRS.toFixed(3)}</span>
                   </div>

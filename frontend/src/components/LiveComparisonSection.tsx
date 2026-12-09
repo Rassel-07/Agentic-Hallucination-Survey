@@ -8,14 +8,38 @@ import { ValidationBadge, GuardrailBadge, SteeringBadge } from '@/components/Sta
 interface LiveComparisonSectionProps {
   data: AnalyzeResponse;
   modeLabel: 'Live Colab' | 'Sandbox';
+  loading?: boolean;
 }
 
-export default function LiveComparisonSection({ data, modeLabel }: LiveComparisonSectionProps) {
+export default function LiveComparisonSection({ data, modeLabel, loading = false }: LiveComparisonSectionProps) {
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const { query, baseline, fivein1, comparison } = data;
+  if (loading) {
+    return (
+      <section aria-label="Loading audit results" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-200)' }}>
+        <div className="stat-row">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="stat-card">
+              <div className="skeleton-block" style={{ height: 16, width: '55%', marginBottom: 12 }} />
+              <div className="skeleton-block" style={{ height: 32, width: '70%', marginBottom: 8 }} />
+              <div className="skeleton-block" style={{ height: 16, width: '60%' }} />
+            </div>
+          ))}
+        </div>
+        <div className="diff-grid">
+          {[0, 1].map((i) => (
+            <div key={i} className="card-panel">
+              <div className="skeleton-block" style={{ height: 20, width: '40%', marginBottom: 16 }} />
+              <div className="skeleton-block" style={{ height: 96, width: '100%' }} />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
+  const { query, baseline, fivein1, comparison } = data;
   const baselineAnswer = baseline?.answer || '';
   const fivein1Answer = fivein1?.answer || fivein1?.final_answer || '';
   const intent = fivein1?.intent || 'unknown';
@@ -37,11 +61,11 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
 
   const handleCopyReport = async () => {
     const report = [
-      `# 5in1 Audit (${modeLabel})`,
+      `5in1 Audit (${modeLabel})`,
       `Query: ${query}`,
       `Intent: ${intent} | Steering: ${steering} | Judge: ${validationStatus}`,
       baselineRisk !== null && fivein1Risk !== null
-        ? `HRS: ${baselineRisk.toFixed(4)} -> ${fivein1Risk.toFixed(4)} (-${riskReduction?.toFixed(1) ?? '0'}%)`
+        ? `HRS: ${baselineRisk.toFixed(4)} to ${fivein1Risk.toFixed(4)} (${riskReduction?.toFixed(1) ?? '0'}% lower)`
         : '',
       `\nBaseline:\n${baselineAnswer}`,
       `\n5in1 Grounded:\n${fivein1Answer}`,
@@ -59,55 +83,69 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
   };
 
   return (
-    <section aria-label="Audit comparison" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 4 Compact Stat Cards (numbers, label, comparison only) */}
+    <section aria-label="Audit comparison" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-200)' }}>
+      {/* Stat Cards */}
       <div className="stat-row">
         <div className="stat-card">
-          <div className="stat-label">Baseline risk (HRS)</div>
-          <div className="stat-figure tabular">
-            {baselineRisk !== null ? baselineRisk.toFixed(3) : '—'}
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            Baseline risk (HRS)
           </div>
-          <div className="stat-delta">Unassisted Qwen3-8B</div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-label">5in1 risk (HRS)</div>
-          <div className="stat-figure tabular" style={{ color: 'var(--accent)' }}>
-            {fivein1Risk !== null ? fivein1Risk.toFixed(3) : '—'}
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {baselineRisk !== null ? baselineRisk.toFixed(3) : '0.000'}
           </div>
-          <div className="stat-delta tabular">
-            {riskReduction !== null ? `-${riskReduction.toFixed(1)}% vs baseline` : 'Grounded pipeline'}
+          <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+            Unassisted Qwen3 8B
           </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">Baseline latency</div>
-          <div className="stat-figure tabular">
-            {baselineLatency !== undefined ? `${baselineLatency} ms` : '—'}
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            5in1 risk (HRS)
           </div>
-          <div className="stat-delta">Single forward pass</div>
+          <div className="heading-4 mono tabular" style={{ color: 'var(--accent)', marginBottom: 'var(--s-75)' }}>
+            {fivein1Risk !== null ? fivein1Risk.toFixed(3) : '0.000'}
+          </div>
+          <div className="caption-5 tabular" style={{ color: 'var(--text-muted)' }}>
+            {riskReduction !== null ? `${riskReduction.toFixed(1)}% lower vs baseline` : 'Grounded output'}
+          </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">5in1 latency</div>
-          <div className="stat-figure tabular">
-            {fivein1Latency !== undefined ? `${fivein1Latency} ms` : '—'}
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            Baseline latency
           </div>
-          <div className="stat-delta tabular">
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {baselineLatency !== undefined ? `${baselineLatency} ms` : '0 ms'}
+          </div>
+          <div className="caption-5" style={{ color: 'var(--text-muted)' }}>
+            Single forward pass
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="caption-2" style={{ color: 'var(--text-secondary)', marginBottom: 'var(--s-75)' }}>
+            5in1 latency
+          </div>
+          <div className="heading-4 mono tabular" style={{ marginBottom: 'var(--s-75)' }}>
+            {fivein1Latency !== undefined ? `${fivein1Latency} ms` : '0 ms'}
+          </div>
+          <div className="caption-5 tabular" style={{ color: 'var(--text-muted)' }}>
             {baselineLatency !== undefined && fivein1Latency !== undefined
               ? `+${fivein1Latency - baselineLatency} ms vs baseline`
-              : '5-layer verification'}
+              : 'Five layer verification'}
           </div>
         </div>
       </div>
 
-      {/* Side-by-Side Diff Ledger */}
+      {/* Side by Side Diff Ledger */}
       <div className="diff-grid">
-        <article className="diff-pane">
+        <article className="card-panel" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-200)' }}>
           <div className="section-head" style={{ marginBottom: 0 }}>
             <div>
-              <div className="section-title">Unassisted baseline</div>
-              <div className="meta-text">Qwen3-8B parametric memory</div>
+              <h2 className="title-3">Unassisted baseline</h2>
+              <div className="caption-5 mono" style={{ color: 'var(--text-muted)' }}>
+                Qwen3 8B parametric memory
+              </div>
             </div>
             <GuardrailBadge
               passed={baselinePassed}
@@ -115,12 +153,12 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
             />
           </div>
 
-          <div className="diff-body">{baselineAnswer}</div>
+          <div className="card-inset body-3">{baselineAnswer}</div>
 
           {baselineViolations.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-75)' }}>
               {baselineViolations.map((v, i) => (
-                <span key={i} className="keycap-muted" style={{ color: 'var(--negative)' }}>
+                <span key={i} className="caption-5 mono" style={{ color: 'var(--negative)' }}>
                   {v}
                 </span>
               ))}
@@ -128,23 +166,23 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
           )}
         </article>
 
-        <article className="diff-pane">
+        <article className="card-panel" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-200)' }}>
           <div className="section-head" style={{ marginBottom: 0 }}>
             <div>
-              <div className="section-title">5in1 grounded output</div>
-              <div className="meta-text">
+              <h2 className="title-3">5in1 grounded output</h2>
+              <div className="caption-5 mono" style={{ color: 'var(--text-muted)' }}>
                 {modeLabel} · Intent: {intent}
               </div>
             </div>
             <SteeringBadge action={steering} />
           </div>
 
-          <div className="diff-body" style={{ background: 'var(--bg-surface)' }}>
+          <div className="card-inset body-3" style={{ background: 'var(--bg-surface)' }}>
             {fivein1Answer}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--s-100)', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-200)' }}>
               <ValidationBadge verdict={validationStatus} />
               <GuardrailBadge passed={guardrailStatus} />
               {tools.length > 0 && (
@@ -157,24 +195,24 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
             <button
               type="button"
               className="btn-secondary"
-              style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+              style={{ minHeight: 32, padding: '4px 12px', fontSize: 12 }}
               onClick={handleCopyReport}
             >
               {copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
-              <span>{copied ? 'Copied' : 'Copy report'}</span>
+              <span>{copied ? 'Audit copied' : 'Copy report'}</span>
             </button>
           </div>
 
           {validationIssues.length > 0 && (
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', borderTop: '1px solid var(--border-hairline)', paddingTop: 10 }}>
+            <div className="caption-2" style={{ color: 'var(--text-secondary)', borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--s-100)' }}>
               Judge notes: {validationIssues.join(' · ')}
             </div>
           )}
         </article>
       </div>
 
-      {/* Collapsible Raw Payload */}
-      <div className="surface-card" style={{ padding: '12px 16px' }}>
+      {/* Raw JSON Toggle */}
+      <div className="card-panel" style={{ padding: 'var(--s-200)' }}>
         <button
           type="button"
           onClick={() => setShowRaw(!showRaw)}
@@ -188,16 +226,15 @@ export default function LiveComparisonSection({ data, modeLabel }: LiveCompariso
             cursor: 'pointer',
             color: 'var(--text-secondary)',
             fontFamily: 'inherit',
-            fontSize: 13,
-            fontWeight: 500,
           }}
+          className="title-4"
         >
           <span>Raw response payload</span>
           {showRaw ? <ChevronUp size={16} strokeWidth={1.5} /> : <ChevronDown size={16} strokeWidth={1.5} />}
         </button>
 
         {showRaw && (
-          <pre className="code-block" style={{ marginTop: 12, maxHeight: 320, overflowY: 'auto' }}>
+          <pre className="code-block" style={{ marginTop: 'var(--s-200)', maxHeight: 320, overflowY: 'auto' }}>
             {JSON.stringify(data, null, 2)}
           </pre>
         )}

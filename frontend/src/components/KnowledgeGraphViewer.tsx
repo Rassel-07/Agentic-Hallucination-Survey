@@ -81,23 +81,25 @@ export default function KnowledgeGraphViewer({ isConnected }: KnowledgeGraphView
   const hotels = Object.keys(datasetStats?.hotel_distribution || {});
 
   return (
-    <div className="enter-fade" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-300)' }}>
       {/* Dataset Stats */}
-      <div className="surface-card">
+      <div className="card-panel">
         <div className="section-head">
           <div>
-            <h2 className="section-title">SQLite dataset summary</h2>
-            <div className="meta-text tabular">{totalRows.toLocaleString()} historical booking records</div>
+            <h2 className="title-3">SQLite dataset summary</h2>
+            <div className="caption-5 mono tabular" style={{ color: 'var(--text-muted)' }}>
+              {totalRows.toLocaleString()} historical booking records
+            </div>
           </div>
           <button
             type="button"
             className="btn-secondary"
-            style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+            style={{ minHeight: 32, padding: '4px 12px', fontSize: 12 }}
             onClick={fetchData}
             disabled={loading}
           >
-            <RefreshCw size={14} strokeWidth={1.5} className={loading ? 'spinner' : ''} />
-            <span>Refresh</span>
+            <RefreshCw size={14} strokeWidth={1.5} />
+            <span>{loading ? 'Loading' : 'Refresh'}</span>
           </button>
         </div>
 
@@ -109,36 +111,30 @@ export default function KnowledgeGraphViewer({ isConnected }: KnowledgeGraphView
             const adr = datasetStats.adr_statistics?.[hotel];
 
             return (
-              <div
-                key={hotel}
-                style={{
-                  background: 'var(--bg-page)',
-                  border: '1px solid var(--border-hairline)',
-                  borderRadius: 'var(--r-md)',
-                  padding: 16,
-                }}
-              >
-                <div className="section-head" style={{ marginBottom: 12 }}>
-                  <h3 style={{ fontSize: 15, fontWeight: 500 }}>{hotel}</h3>
-                  <span className="meta-text tabular">{sharePct}% share</span>
+              <div key={hotel} className="card-inset">
+                <div className="section-head" style={{ marginBottom: 'var(--s-100)' }}>
+                  <h3 className="title-3">{hotel}</h3>
+                  <span className="caption-5 mono tabular" style={{ color: 'var(--text-muted)' }}>
+                    {sharePct}% share
+                  </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--s-100)', marginBottom: 'var(--s-100)' }}>
                   <div>
-                    <div className="meta-text">Bookings</div>
-                    <div className="mono tabular" style={{ fontSize: 16, fontWeight: 500 }}>
+                    <div className="caption-5" style={{ color: 'var(--text-muted)' }}>Bookings</div>
+                    <div className="mono tabular title-3">
                       {count.toLocaleString()}
                     </div>
                   </div>
                   <div>
-                    <div className="meta-text">Mean ADR</div>
-                    <div className="mono tabular" style={{ fontSize: 16, fontWeight: 500, color: 'var(--accent)' }}>
-                      €{adr ? adr.mean.toFixed(2) : '—'}
+                    <div className="caption-5" style={{ color: 'var(--text-muted)' }}>Mean ADR</div>
+                    <div className="mono tabular title-3" style={{ color: 'var(--accent)' }}>
+                      €{adr ? adr.mean.toFixed(2) : '0.00'}
                     </div>
                   </div>
                   <div>
-                    <div className="meta-text">Cancel rate</div>
-                    <div className="mono tabular" style={{ fontSize: 16, fontWeight: 500 }}>
+                    <div className="caption-5" style={{ color: 'var(--text-muted)' }}>Cancel rate</div>
+                    <div className="mono tabular title-3">
                       {cancelRate.toFixed(2)}%
                     </div>
                   </div>
@@ -154,18 +150,18 @@ export default function KnowledgeGraphViewer({ isConnected }: KnowledgeGraphView
       </div>
 
       {/* Knowledge Graph Triples */}
-      <div className="surface-card">
+      <div className="card-panel">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Graph-RAG fact triples</h2>
-            <div className="meta-text tabular">
+            <h2 className="title-3">Graph RAG fact triples</h2>
+            <div className="caption-5 mono tabular" style={{ color: 'var(--text-muted)' }}>
               {filteredFacts.length} of {normalizedFacts.length} triples
             </div>
           </div>
           <input
             type="text"
             className="text-input"
-            style={{ width: 240, height: 34, fontSize: 13 }}
+            style={{ maxWidth: 240, minHeight: 36 }}
             value={filterTerm}
             onChange={(e) => setFilterTerm(e.target.value)}
             placeholder="Search"
@@ -173,7 +169,7 @@ export default function KnowledgeGraphViewer({ isConnected }: KnowledgeGraphView
           />
         </div>
 
-        <div className="chip-list" style={{ marginBottom: 16 }}>
+        <div className="chip-list" style={{ marginBottom: 'var(--s-200)' }}>
           {subjects.map((sub) => (
             <button
               key={sub}
@@ -205,7 +201,7 @@ export default function KnowledgeGraphViewer({ isConnected }: KnowledgeGraphView
               ))}
               {filteredFacts.length === 0 && (
                 <tr>
-                  <td colSpan={3} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>
+                  <td colSpan={3} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 'var(--s-300)' }}>
                     No matching triples
                   </td>
                 </tr>
